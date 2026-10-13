@@ -1,0 +1,510 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Travel Expense Summary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: travel-voucher worksheet — inputs on the left, the generated summary on the right; stacks on phones */
+:root {
+  --paper: #f5f7f9;
+  --sheet: #ffffff;
+  --ink: #16212c;
+  --muted: #5a6876;
+  --rule: #d6dde4;
+  --field: #fbfcfd;
+  --accent: #1d5c86;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3eef6;
+  --warn: #8a5a00;
+  --warn-soft: #fbf0d9;
+  --danger: #a3302a;
+  --t-lodging: #1d5c86;
+  --t-ground: #3d6e3a;
+  --t-perdiem: #7a4d8c;
+  --t-mileage: #8a5a00;
+  --f-display: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0f151b; --sheet: #17202a; --ink: #e4eaf0; --muted: #94a3b2; --rule: #2a3643; --field: #121a22;
+  --accent: #6fb0dd; --accent-ink: #0b1620; --accent-soft: #1b3346; --warn: #e5b558; --warn-soft: #3a2e14; --danger: #ef8a83;
+  --t-lodging: #6fb0dd; --t-ground: #8cc488; --t-perdiem: #c7a0da; --t-mileage: #e5b558; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #0f151b; --sheet: #17202a; --ink: #e4eaf0; --muted: #94a3b2; --rule: #2a3643; --field: #121a22;
+  --accent: #6fb0dd; --accent-ink: #0b1620; --accent-soft: #1b3346; --warn: #e5b558; --warn-soft: #3a2e14; --danger: #ef8a83;
+  --t-lodging: #6fb0dd; --t-ground: #8cc488; --t-perdiem: #c7a0da; --t-mileage: #e5b558; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 20px; padding-block: 28px 56px; }
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+h1 { font-family: var(--f-display); font-weight: 800; font-size: 1.75rem; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; max-width: 60ch; }
+.grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+section.panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 18px; min-width: 0; }
+.panel h2 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); margin: 0 0 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fields .full { grid-column: 1 / -1; }
+@media (max-width: 420px) { .fields { grid-template-columns: minmax(0, 1fr); } }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--muted); min-width: 0; }
+label .req { color: var(--danger); }
+input, select, textarea { font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--field); border: 1px solid var(--rule); border-radius: 4px; padding: 8px 10px; width: 100%; min-width: 0; }
+textarea { font-family: var(--f-mono); font-size: 0.82rem; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[aria-invalid="true"] { border-color: var(--danger); }
+.hint { font-size: 0.78rem; color: var(--muted); font-weight: 400; }
+
+.types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+@media (max-width: 420px) { .types { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.types input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.types label { flex-direction: row; justify-content: center; align-items: center; text-align: center; border: 1px solid var(--rule); border-radius: 4px; padding: 8px 4px; cursor: pointer; color: var(--ink); font-size: 0.8rem; background: var(--field); line-height: 1.2; min-height: 44px; }
+.types input:checked + span { font-weight: 700; }
+.types label:has(input:checked) { border-color: var(--tc); box-shadow: inset 0 0 0 1px var(--tc); background: var(--accent-soft); }
+.types label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+button { font: inherit; font-size: 0.88rem; font-weight: 600; border-radius: 4px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.ghost { border-color: transparent; background: transparent; color: var(--accent); padding: 4px 8px; }
+button.danger { color: var(--danger); }
+button:hover { filter: brightness(0.97); }
+.err { color: var(--danger); font-size: 0.82rem; margin-top: 8px; }
+
+.totals { display: flex; flex-wrap: wrap; gap: 8px 22px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+.totals div { display: flex; flex-direction: column; }
+.totals .k { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.totals .v { font-family: var(--f-mono); font-size: 1rem; font-weight: 500; }
+.totals .grand .v { font-size: 1.35rem; color: var(--accent); font-weight: 500; }
+
+.lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.line { border: 1px solid var(--rule); border-left: 4px solid var(--tc); border-radius: 4px; padding: 12px 14px; background: var(--field); min-width: 0; }
+.line-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+.tag { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--tc); }
+.amt { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-weight: 500; }
+.chip { font-size: 0.72rem; font-weight: 600; color: var(--warn); background: var(--warn-soft); border-radius: 999px; padding: 2px 8px; }
+.line-head .acts { margin-left: auto; display: flex; gap: 2px; }
+.sentence { font-family: var(--f-mono); font-size: 0.84rem; line-height: 1.6; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.sentence b { font-weight: 500; color: var(--muted); }
+.line-body { display: flex; gap: 10px; align-items: flex-start; }
+.line-body .sentence { flex: 1; min-width: 0; }
+.copy-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 6px 10px; font-size: 0.8rem; color: var(--accent); border-color: var(--accent); background: var(--sheet); min-height: 36px; }
+.copy-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.copy-btn.done { background: var(--accent); color: var(--accent-ink); }
+@media (max-width: 480px) { .line-body { flex-direction: column; } .copy-btn { align-self: flex-end; } }
+.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.85rem; }
+
+.empty { color: var(--muted); border: 1px dashed var(--rule); border-radius: 4px; padding: 20px; text-align: center; }
+.sample-note { font-size: 0.82rem; color: var(--warn); background: var(--warn-soft); border-radius: 4px; padding: 8px 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+
+details { border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 12px; }
+details:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+details > div { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.tokens { display: flex; flex-wrap: wrap; gap: 4px; }
+.tokens code { font-family: var(--f-mono); font-size: 0.75rem; background: var(--accent-soft); border-radius: 3px; padding: 1px 5px; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 4px; font-size: 0.85rem; }
+@media (prefers-reduced-motion: no-preference) { .line { transition: border-color .15s; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Travel Expense Summary</h1>
+      <p class="sub">Enter the trip once, add each expense, and copy a Who / What / When / Where / Why line for every item.</p>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel" aria-labelledby="h-trip">
+        <h2 id="h-trip">Trip header</h2>
+        <div class="fields">
+          <label>Traveler name <span class="req" aria-hidden="true"></span><input id="t-name" autocomplete="name"></label>
+          <label>Title<input id="t-title" autocomplete="organization-title"></label>
+          <label>Departure date<input id="t-depart" type="date"></label>
+          <label>Return date<input id="t-return" type="date"></label>
+          <label class="full">Travel reason<input id="t-reason" placeholder="e.g. Attend FedRAMP 20x working session"></label>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-line">
+        <h2 id="h-line"><span id="form-title">Add expense</span></h2>
+        <form id="line-form" novalidate>
+          <fieldset class="types" style="border:0;padding:0;margin:0 0 14px" aria-label="Expense type">
+            <label style="--tc:var(--t-lodging)"><input type="radio" name="type" value="Lodging" id="ty-lodging" checked><span>Lodging</span></label>
+            <label style="--tc:var(--t-ground)"><input type="radio" name="type" value="Ground Transportation" id="ty-ground"><span>Ground transport</span></label>
+            <label style="--tc:var(--t-perdiem)"><input type="radio" name="type" value="Per Diem" id="ty-perdiem"><span>Per diem</span></label>
+            <label style="--tc:var(--t-mileage)"><input type="radio" name="type" value="Mileage" id="ty-mileage"><span>Mileage</span></label>
+          </fieldset>
+          <div class="fields">
+            <label id="w-date">Date<input id="f-date" type="date" required></label>
+            <label id="w-checkin" hidden>Check-in date<input id="f-checkin" type="date"></label>
+            <label id="w-checkout" hidden>Check-out date<input id="f-checkout" type="date"><span class="hint">Used as the expense date</span></label>
+            <p id="w-pdnote" class="hint full" style="margin:0" hidden></p>
+            <label id="w-amount">Amount (USD)<input id="f-amount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></label>
+
+            <label id="w-miles" hidden>Miles<input id="f-miles" type="number" step="0.1" min="0" inputmode="decimal"></label>
+            <label id="w-rate" hidden>Rate per mile<input id="f-rate" type="number" step="0.001" min="0" inputmode="decimal"><span class="hint">Use your agency's current POV rate</span></label>
+
+            <label id="w-location" class="full">Location (city, state)<input id="f-location" placeholder="e.g. Kansas City, MO"></label>
+            <label id="w-from" hidden>From<input id="f-from" placeholder="e.g. Home, Overland Park, KS"></label>
+            <label id="w-to" hidden>To<input id="f-to" placeholder="e.g. MCI airport"></label>
+            <label id="w-address" class="full">Lodging address<input id="f-address" autocomplete="off"></label>
+            <label id="w-phone" class="full">Lodging telephone<input id="f-phone" type="tel" autocomplete="off"></label>
+          </div>
+          <div class="err" id="form-err" role="alert" hidden></div>
+          <div class="btns">
+            <button type="submit" class="primary" id="submit-btn">Add expense</button>
+            <button type="button" id="cancel-edit" hidden>Cancel edit</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="h-tools">
+        <h2 id="h-tools">Reuse &amp; settings</h2>
+        <details>
+          <summary>Summary template</summary>
+          <div>
+            <textarea id="tpl" rows="3" aria-label="Summary template"></textarea>
+            <div class="tokens" id="token-list"></div>
+            <label>Date format
+              <select id="datefmt">
+                <option value="us">10/14/2026</option>
+                <option value="iso">2026-10-14</option>
+                <option value="long">Oct 14, 2026</option>
+              </select>
+            </label>
+            <div><button type="button" class="ghost" id="tpl-reset" style="padding-left:0">Restore default template</button></div>
+          </div>
+        </details>
+        <details>
+          <summary>Save or load a trip (JSON)</summary>
+          <div>
+            <span class="hint">Copy this JSON to keep the trip, or paste a saved one and load it. You can also open a .json file.</span>
+            <textarea id="json-io" rows="6" aria-label="Trip JSON" spellcheck="false"></textarea>
+            <div class="btns" style="margin-top:0">
+              <button type="button" id="json-copy">Copy JSON</button>
+              <button type="button" id="json-load">Load pasted JSON</button>
+              <label style="flex-direction:row;align-items:center;gap:6px;font-weight:600;color:var(--accent);cursor:pointer">Open file<input type="file" id="json-file" accept=".json,application/json" style="width:auto;border:0;padding:0;background:none;max-width:200px"></label>
+            </div>
+            <div class="err" id="json-err" role="alert" hidden></div>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel" aria-labelledby="h-sum">
+        <h2 id="h-sum">Summary
+          <span style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" id="copy-all" class="primary">Copy all</button>
+            <button type="button" id="copy-csv">Copy CSV</button>
+          </span>
+        </h2>
+        <div id="sample-note" class="sample-note" hidden>
+          <span>Showing example data. Replace it with your own trip.</span>
+          <button type="button" id="clear-sample">Clear example</button>
+        </div>
+        <div class="totals" id="totals"></div>
+        <ul class="lines" id="lines"></ul>
+        <div class="btns" id="clear-wrap"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  const DEFAULT_TPL = "Who: {user_name}, {user_title}. What: {expense_type}, {expense_amount}. When: {expense_date}. Where: {expense_location}. Why: {travel_reason}.";
+  const TOKENS = ["user_name","user_title","expense_type","expense_amount","expense_date","expense_location","travel_reason","departure_date","return_date","checkin_date","checkout_date","nights"];
+  const TYPE_COLOR = { "Lodging":"var(--t-lodging)", "Ground Transportation":"var(--t-ground)", "Per Diem":"var(--t-perdiem)", "Mileage":"var(--t-mileage)" };
+  const ORDER = ["Lodging","Ground Transportation","Per Diem","Mileage"];
+  const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';
+  const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const KEY = "travel-expense-summary-v1";
+
+  const SAMPLE = {
+    sample: true,
+    trip: { name: "Jordan Lee", title: "Security Automation Engineer", depart: "2026-10-14", return: "2026-10-16", reason: "Attend FedRAMP 20x KSI working session" },
+    tpl: DEFAULT_TPL, datefmt: "us",
+    lines: [
+      { id: "s1", type: "Mileage", date: "2026-10-14", miles: 24.6, rate: 0.70, from: "Home, Overland Park, KS", to: "Kansas City International Airport (MCI)" },
+      { id: "s2", type: "Ground Transportation", date: "2026-10-14", amount: 38.5, from: "Reagan National Airport (DCA)", to: "Hotel, Arlington, VA" },
+      { id: "s3", type: "Lodging", checkin: "2026-10-14", checkout: "2026-10-16", date: "2026-10-16", amount: 378, location: "Arlington, VA", address: "1000 N Example St, Arlington, VA 22201", phone: "(703) 555-0142" },
+      { id: "s5", type: "Per Diem", amount: 197.5, location: "Arlington, VA" }
+    ]
+  };
+
+  const $ = id => document.getElementById(id);
+  let state, editingId = null, pendingDelete = null, pendingClear = false;
+
+  function load() {
+    try { const raw = localStorage.getItem(KEY); if (raw) return normalize(JSON.parse(raw)); } catch (e) {}
+    return structuredClone(SAMPLE);
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function normalize(o) {
+    if (!o || typeof o !== "object" || !Array.isArray(o.lines)) throw new Error("Expected an object with a \"lines\" array.");
+    const t = o.trip || {};
+    return {
+      sample: !!o.sample,
+      trip: { name: t.name || "", title: t.title || "", depart: t.depart || "", return: t.return || "", reason: t.reason || "" },
+      tpl: typeof o.tpl === "string" && o.tpl.trim() ? o.tpl : DEFAULT_TPL,
+      datefmt: ["us","iso","long"].includes(o.datefmt) ? o.datefmt : "us",
+      lines: o.lines.filter(l => l && ORDER.includes(l.type)).map(l => ({ ...l, id: l.id || uid() }))
+    };
+  }
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const money = n => "$" + (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function fmtDate(iso) {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-").map(Number);
+    if (!y || !m || !d) return iso;
+    if (state.datefmt === "iso") return iso;
+    if (state.datefmt === "long") return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    return `${String(m).padStart(2,"0")}/${String(d).padStart(2,"0")}/${y}`;
+  }
+  function amountOf(l) {
+    if (l.type === "Mileage") return Math.round((Number(l.miles) || 0) * (Number(l.rate) || 0) * 100) / 100;
+    return Number(l.amount) || 0;
+  }
+  // Lodging is dated by check-out; per diem by the trip's last day of travel.
+  function dateOf(l) {
+    if (l.type === "Per Diem") return state.trip.return || "";
+    if (l.type === "Lodging") return l.checkout || l.date || "";
+    return l.date || "";
+  }
+  function nightsOf(l) {
+    if (!l.checkin || !l.checkout) return 0;
+    const p = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+    return Math.max(0, Math.round((p(l.checkout) - p(l.checkin)) / 86400000));
+  }
+  function locationOf(l) {
+    if (l.type === "Mileage") return `${l.from} to ${l.to} (${Number(l.miles) || 0} mi @ $${(Number(l.rate) || 0).toFixed(3).replace(/0$/, "")}/mi)`;
+    if (l.type === "Ground Transportation") return `${l.from} to ${l.to}`;
+    if (l.type === "Lodging") {
+      const n = nightsOf(l);
+      const stay = l.checkin ? `Stay ${fmtDate(l.checkin)} to ${fmtDate(l.checkout)} (${n} night${n === 1 ? "" : "s"})` : "";
+      return [l.location, l.address, l.phone ? `Tel. ${l.phone}` : "", stay].filter(Boolean).join("; ");
+    }
+    return l.location || "";
+  }
+  function values(l) {
+    const t = state.trip;
+    return {
+      user_name: t.name || "[name]", user_title: t.title || "[title]",
+      expense_type: l.type, expense_amount: money(amountOf(l)),
+      expense_date: fmtDate(dateOf(l)) || "[date]", expense_location: locationOf(l),
+      travel_reason: t.reason || "[travel reason]",
+      departure_date: fmtDate(t.depart), return_date: fmtDate(t.return),
+      checkin_date: fmtDate(l.checkin), checkout_date: fmtDate(l.checkout),
+      nights: l.type === "Lodging" ? String(nightsOf(l)) : ""
+    };
+  }
+  const sentence = l => { const v = values(l); return state.tpl.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m); };
+  const sorted = () => [...state.lines].sort((a, b) => dateOf(a).localeCompare(dateOf(b)) || ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+  const outsideTrip = l => {
+    const { depart, return: ret } = state.trip;
+    if (!depart || !ret) return false;
+    const start = l.type === "Lodging" ? l.checkin : dateOf(l), end = dateOf(l);
+    return (start && start < depart) || (end && end > ret);
+  };
+  function updatePdNote() {
+    $("w-pdnote").textContent = state.trip.return
+      ? `Per diem is dated the last day of travel: ${fmtDate(state.trip.return)}.`
+      : "Per diem is dated the last day of travel. Enter a return date in the trip header.";
+  }
+
+  function render() {
+    // trip fields
+    for (const [id, k] of [["t-name","name"],["t-title","title"],["t-depart","depart"],["t-return","return"],["t-reason","reason"]]) {
+      if (document.activeElement !== $(id)) $(id).value = state.trip[k];
+    }
+    if (document.activeElement !== $("tpl")) $("tpl").value = state.tpl;
+    $("datefmt").value = state.datefmt;
+    $("t-return").setAttribute("aria-invalid", state.trip.depart && state.trip.return && state.trip.return < state.trip.depart ? "true" : "false");
+    $("sample-note").hidden = !state.sample;
+    updatePdNote();
+
+    // totals
+    const sums = Object.fromEntries(ORDER.map(t => [t, 0]));
+    state.lines.forEach(l => sums[l.type] += amountOf(l));
+    const grand = Object.values(sums).reduce((a, b) => a + b, 0);
+    $("totals").innerHTML = `<div class="grand"><span class="k">Total</span><span class="v">${money(grand)}</span></div>` +
+      ORDER.map(t => `<div><span class="k" style="color:${TYPE_COLOR[t]}">${t === "Ground Transportation" ? "Ground" : t}</span><span class="v">${money(sums[t])}</span></div>`).join("");
+
+    // lines
+    const list = sorted();
+    if (!list.length) {
+      $("lines").innerHTML = `<li class="empty">No expenses yet. Pick a type on the left and add your first one.</li>`;
+    } else {
+      $("lines").innerHTML = list.map(l => {
+        const s = esc(sentence(l)).replace(/\b(Who|What|When|Where|Why):/g, "<b>$1:</b>");
+        const del = pendingDelete === l.id ? `<div class="confirm">Delete this expense?<button type="button" class="danger" data-act="del-yes" data-id="${l.id}">Delete</button><button type="button" data-act="del-no">Keep</button></div>` : "";
+        return `<li class="line" style="--tc:${TYPE_COLOR[l.type]}">
+          <div class="line-head">
+            <span class="tag">${esc(l.type)}</span>
+            <span class="amt">${money(amountOf(l))}</span>
+            ${outsideTrip(l) ? `<span class="chip">Outside travel dates</span>` : ""}
+            <span class="acts">
+              <button type="button" class="ghost" data-act="edit" data-id="${l.id}">Edit</button>
+              <button type="button" class="ghost danger" data-act="del" data-id="${l.id}">Delete</button>
+            </span>
+          </div>
+          <div class="line-body">
+            <p class="sentence">${s}</p>
+            <button type="button" class="copy-btn" data-act="copy" data-id="${l.id}" aria-label="Copy ${esc(l.type)} summary to clipboard">${COPY_ICON}<span>Copy</span></button>
+          </div>${del}
+        </li>`;
+      }).join("");
+    }
+    $("clear-wrap").innerHTML = state.lines.length
+      ? (pendingClear ? `<span class="confirm" style="margin:0">Remove every expense line?<button type="button" class="danger" data-act="clear-yes">Remove all</button><button type="button" data-act="clear-no">Keep</button></span>`
+                      : `<button type="button" class="ghost danger" data-act="clear" style="padding-left:0">Remove all expenses</button>`)
+      : "";
+    if (document.activeElement !== $("json-io")) $("json-io").value = JSON.stringify(exportObj(), null, 2);
+    save();
+  }
+  const exportObj = () => ({ trip: state.trip, tpl: state.tpl, datefmt: state.datefmt, lines: sorted().map(({ id, ...rest }) => rest) });
+
+  // ---- form ----
+  const currentType = () => document.querySelector('input[name="type"]:checked').value;
+  function applyType() {
+    const t = currentType();
+    const show = { date: t === "Mileage" || t === "Ground Transportation", checkin: t === "Lodging", checkout: t === "Lodging", pdnote: t === "Per Diem",
+      amount: t !== "Mileage", miles: t === "Mileage", rate: t === "Mileage",
+      location: t === "Lodging" || t === "Per Diem", from: t === "Mileage" || t === "Ground Transportation",
+      to: t === "Mileage" || t === "Ground Transportation", address: t === "Lodging", phone: t === "Lodging" };
+    for (const k in show) $("w-" + k).hidden = !show[k];
+    if (t === "Mileage" && !$("f-rate").value) $("f-rate").value = lastRate();
+  }
+  const lastRate = () => { const m = [...state.lines].reverse().find(l => l.type === "Mileage"); return m ? m.rate : 0.70; };
+  document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener("change", applyType));
+
+  function resetForm(keepType) {
+    ["f-amount","f-miles","f-from","f-to","f-checkin","f-checkout"].forEach(id => $(id).value = "");
+    if (!keepType) ["f-location","f-address","f-phone"].forEach(id => $(id).value = "");
+    editingId = null;
+    $("form-title").textContent = "Add expense"; $("submit-btn").textContent = "Add expense"; $("cancel-edit").hidden = true;
+    $("form-err").hidden = true;
+    document.querySelectorAll("#line-form input").forEach(i => i.removeAttribute("aria-invalid"));
+    applyType();
+  }
+
+  $("line-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const t = currentType();
+    const v = id => $(id).value.trim();
+    const l = { type: t };
+    const need = [];
+    if (t === "Lodging") { l.checkin = v("f-checkin"); l.checkout = v("f-checkout"); l.date = l.checkout; need.push("f-checkin","f-checkout"); }
+    else if (t !== "Per Diem") { l.date = v("f-date"); need.push("f-date"); }
+    if (t === "Mileage") { l.miles = parseFloat(v("f-miles")); l.rate = parseFloat(v("f-rate")); need.push("f-miles","f-rate","f-from","f-to"); }
+    else { l.amount = parseFloat(v("f-amount")); need.push("f-amount"); }
+    if (t === "Mileage" || t === "Ground Transportation") { l.from = v("f-from"); l.to = v("f-to"); need.push("f-from","f-to"); }
+    if (t === "Lodging") { l.location = v("f-location"); l.address = v("f-address"); l.phone = v("f-phone"); need.push("f-address","f-phone"); }
+    if (t === "Per Diem") { l.location = v("f-location"); need.push("f-location"); }
+
+    const missing = [...new Set(need)].filter(id => !v(id) || ($(id).type === "number" && !(parseFloat(v(id)) >= 0)));
+    document.querySelectorAll("#line-form input").forEach(i => i.setAttribute("aria-invalid", missing.includes(i.id) ? "true" : "false"));
+    if (missing.length) {
+      const names = missing.map(id => $(id).closest("label").childNodes[0].textContent.trim());
+      $("form-err").textContent = `${t} needs: ${names.join(", ")}.`;
+      $("form-err").hidden = false; $(missing[0]).focus(); return;
+    }
+    const fail = (msg, focusId) => { $("form-err").textContent = msg; $("form-err").hidden = false; if (focusId) { $(focusId).setAttribute("aria-invalid", "true"); $(focusId).focus(); } };
+    if (t === "Lodging" && l.checkout <= l.checkin) return fail("Check-out must be after check-in.", "f-checkout");
+    if (t === "Per Diem" && !state.trip.return) return fail("Per diem is dated the last day of travel. Enter a return date in the trip header first.", "t-return");
+    if (state.sample) { state.sample = false; }
+    if (editingId) { const i = state.lines.findIndex(x => x.id === editingId); state.lines[i] = { ...l, id: editingId }; toast("Expense updated"); }
+    else { state.lines.push({ ...l, id: uid() }); toast(`${t} added`); }
+    resetForm(t === "Lodging" || t === "Per Diem");
+    render();
+  });
+  $("cancel-edit").addEventListener("click", () => resetForm());
+
+  function startEdit(id) {
+    const l = state.lines.find(x => x.id === id); if (!l) return;
+    document.querySelector(`input[name="type"][value="${l.type}"]`).checked = true;
+    $("f-date").value = l.date || ""; $("f-checkin").value = l.checkin || ""; $("f-checkout").value = l.checkout || ""; $("f-amount").value = l.amount ?? ""; $("f-miles").value = l.miles ?? ""; $("f-rate").value = l.rate ?? "";
+    $("f-location").value = l.location || ""; $("f-from").value = l.from || ""; $("f-to").value = l.to || "";
+    $("f-address").value = l.address || ""; $("f-phone").value = l.phone || "";
+    editingId = id; $("form-title").textContent = "Edit expense"; $("submit-btn").textContent = "Save changes"; $("cancel-edit").hidden = false;
+    applyType(); $("line-form").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    $(l.type === "Lodging" ? "f-checkin" : l.type === "Per Diem" ? "f-amount" : "f-date").focus({ preventScroll: true });
+  }
+
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const { act, id } = b.dataset;
+    if (act === "copy") {
+      const l = state.lines.find(x => x.id === id);
+      copy(sentence(l), `${l.type} summary copied`, ok => {
+        if (!ok) return;
+        b.classList.add("done"); b.innerHTML = `${CHECK_ICON}<span>Copied</span>`;
+        setTimeout(() => { b.classList.remove("done"); b.innerHTML = `${COPY_ICON}<span>Copy</span>`; }, 1600);
+      });
+    }
+    if (act === "edit") startEdit(id);
+    if (act === "del") { pendingDelete = id; render(); }
+    if (act === "del-no") { pendingDelete = null; render(); }
+    if (act === "del-yes") { state.lines = state.lines.filter(x => x.id !== id); pendingDelete = null; if (editingId === id) resetForm(); render(); toast("Expense deleted"); }
+    if (act === "clear") { pendingClear = true; render(); }
+    if (act === "clear-no") { pendingClear = false; render(); }
+    if (act === "clear-yes") { state.lines = []; state.sample = false; pendingClear = false; resetForm(); render(); toast("All expenses removed"); }
+  });
+
+  // trip header
+  for (const [id, k] of [["t-name","name"],["t-title","title"],["t-depart","depart"],["t-return","return"],["t-reason","reason"]]) {
+    $(id).addEventListener("input", () => { state.trip[k] = $(id).value; if (k === "depart" && !$("f-date").value) $("f-date").value = state.trip.depart; render(); });
+  }
+  $("clear-sample").addEventListener("click", () => {
+    state = { sample: false, trip: { name: "", title: "", depart: "", return: "", reason: "" }, tpl: state.tpl, datefmt: state.datefmt, lines: [] };
+    resetForm(); $("f-date").value = ""; render(); $("t-name").focus(); toast("Example cleared");
+  });
+
+  // template
+  $("token-list").innerHTML = TOKENS.map(t => `<code>{${t}}</code>`).join("");
+  $("tpl").addEventListener("input", () => { state.tpl = $("tpl").value || DEFAULT_TPL; render(); });
+  $("tpl-reset").addEventListener("click", () => { state.tpl = DEFAULT_TPL; $("tpl").value = DEFAULT_TPL; render(); toast("Template restored"); });
+  $("datefmt").addEventListener("change", () => { state.datefmt = $("datefmt").value; render(); });
+
+  // exports
+  const allText = () => sorted().map(sentence).join("\n");
+  const csvCell = s => /[",\n]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : String(s);
+  function csv() {
+    const head = ["Name","Title","Type","Amount","Date","Location","Reason","Departure","Return","Summary"];
+    const rows = sorted().map(l => { const v = values(l); return [v.user_name, v.user_title, v.expense_type, amountOf(l).toFixed(2), dateOf(l), v.expense_location, v.travel_reason, state.trip.depart, state.trip.return, sentence(l)]; });
+    return [head, ...rows].map(r => r.map(csvCell).join(",")).join("\n");
+  }
+  $("copy-all").addEventListener("click", () => state.lines.length ? copy(allText(), `${state.lines.length} lines copied`) : toast("Add an expense first"));
+  $("copy-csv").addEventListener("click", () => state.lines.length ? copy(csv(), "CSV copied — paste into a spreadsheet") : toast("Add an expense first"));
+  $("json-copy").addEventListener("click", () => copy($("json-io").value, "JSON copied"));
+  function importText(text) {
+    try { const o = normalize(JSON.parse(text)); o.sample = false; state = o; editingId = null; pendingDelete = null; resetForm(); $("json-err").hidden = true; render(); toast(`Loaded ${state.lines.length} expenses`); }
+    catch (err) { $("json-err").textContent = `Couldn't load that JSON: ${err.message}`; $("json-err").hidden = false; }
+  }
+  $("json-load").addEventListener("click", () => importText($("json-io").value));
+  $("json-file").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { importText(r.result); $("json-io").value = JSON.stringify(exportObj(), null, 2); }; r.readAsText(f); e.target.value = ""; });
+
+  function copy(text, msg, done) {
+    const fallback = () => { const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} ta.remove(); toast(ok ? msg : "Copy was blocked. Select the text and copy it manually."); done && done(ok); };
+    try { navigator.clipboard.writeText(text).then(() => { toast(msg); done && done(true); }, fallback); } catch (e) { fallback(); }
+  }
+  let tt;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2200); }
+
+  state = load();
+  $("f-date").value = state.trip.depart || "";
+  applyType();
+  render();
+})();
+</script>
+
+</body></html>
