@@ -28,7 +28,7 @@ permissions:
   contents: read
 
 env:
-  AUDITOR_IMAGE: risksentinel/sparc-auditor:v1.8.0
+  AUDITOR_IMAGE: risksentinel/sparc-auditor:v1.8.0@sha256:a7597a9bd128b51e4d00c4c20f1477d94afbce612ec7656176aae84672d681a0
 
 jobs:
   lint:
@@ -81,7 +81,7 @@ jobs:
             echo "::error::cinc-auditor check exited ${rc} — see output above."
             exit 1
           fi
-          echo "$out" | grep -q "Valid : *true" || { echo "::error::profile did not validate"; exit 1; }
+          grep -q "Valid : *true" <<<"$out" || { echo "::error::profile did not validate"; exit 1; }
           # A profile that loads ZERO controls validates happily, so assert the
           # count matches the files on disk rather than merely being non-zero.
           n=$(echo "$out" | sed -n 's/^Controls *: *\([0-9]*\).*/\1/p')

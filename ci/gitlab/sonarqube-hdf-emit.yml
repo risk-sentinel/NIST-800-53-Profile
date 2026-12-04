@@ -6,7 +6,7 @@
 #   include:
 #     - project: <your-org>/NIST-800-53-Profile
 #       ref: main
-#       file: /ci/gitlab/sonarqube-hdf-emit.yml
+#       file: /ci/jobs/sonarqube-hdf-emit.yml
 #       inputs:
 #         sonar_project_key: my-group_my-project
 #
@@ -40,8 +40,10 @@ spec:
         SonarQube, or to let the variable supply it.
       default: ""
     image:
-      description: Image carrying the hdf CLI. Bakes hdf 3.4.1.
-      default: risksentinel/sparc-auditor:v1.8.0
+      description: >-
+        Image carrying the hdf and SAF CLIs, pinned by digest. The tool versions
+        move when this pin moves.
+      default: "risksentinel/sparc-ci-runner@sha256:696b62cd851554b91d4ffd592f14add83f4346a2d053574cbc0a8ec955f33935"  # v0.12.0
     job_name:
       default: sonarqube-hdf-emit
 ---
@@ -142,7 +144,7 @@ spec:
       set -euo pipefail
       . ./.hdf-env
       test -s "$HDF_FILE"
-      hdf validate "$HDF_FILE" -q
+      hdf validate "$HDF_FILE" --type results -q
       echo "OHDF schema-valid: $HDF_FILE"
 
     - |
