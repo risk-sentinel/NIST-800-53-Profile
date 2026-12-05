@@ -48,7 +48,6 @@ Settings -> Secrets and variables -> Actions -> Variables:
 | Variable | Required | Notes |
 |---|---|---|
 | `EVIDENCE_BOUNDARY` | **yes** | Same meaning as the `boundary` input |
-| `EVIDENCE_BUCKET` | when emitting to S3 | Only read when an emit role is configured |
 | `SONAR_ORGANIZATION` | no | Defaults to the repository owner |
 
 ### Secrets
@@ -58,6 +57,7 @@ Settings -> Secrets and variables -> Actions -> Variables:
 | `SONAR_TOKEN` | for the SonarQube job | Read-scoped; without it there is nothing to fetch |
 | `AWS_REGION` | when emitting to S3 | No default. The credential step is `continue-on-error`, so an empty region would skip the emit silently; the preflight fails instead |
 | `<REPO>_EMIT_ARN` | to emit to S3 | Assumed via OIDC, write-scoped to this repository's prefix |
+| `COMPLIANCE_S3_BUCKET` | when emitting to S3 | The evidence bucket. A secret, not a variable, so the name is masked in every log line. Usually set once for the organization; only read when an emit role is configured |
 | `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` | **no** | The auditor image is public and pulls anonymously. These only raise the shared rate limit, and the login step is skipped when they are absent |
 
 ### What happens when something is missing

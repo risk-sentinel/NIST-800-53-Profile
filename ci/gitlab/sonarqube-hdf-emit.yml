@@ -102,8 +102,14 @@ spec:
       echo "$KEY" > .sonar-key
       echo "Verified SonarQube project: ${KEY}"
 
-    # 2 — fetch and convert. The image already carries the hdf CLI, so there is
-    #     no download to verify here.
+    # 2 — fetch and convert, and record WHICH commit the analysis covers. `hdf
+    #     fetch` reads whatever the server has latest, and it analyses a push a
+    #     little after it lands, and not every push: labelling CI_COMMIT_SHA would
+    #     attribute an earlier commit's findings to this one. On a push, wait
+    #     (bounded) for the pushed commit's analysis; either way the `commit`
+    #     label is the revision the server actually analysed. A newer analysis
+    #     landing mid-fetch fails the job rather than mislabel it. The image
+    #     carries the hdf CLI, so there is no download to verify here.
     - |
       set -euo pipefail
       KEY="$(cat .sonar-key)"
@@ -111,12 +117,39 @@ spec:
       SONAR_ORGANIZATION="$(cat .sonar-org)"
       OUT="${CI_PROJECT_NAME}-sonarqube-hdf.json"
       export SONARQUBE_TOKEN="$SONAR_TOKEN"
-      args="fetch sonarqube $OUT --url $SONAR_HOST_URL --project-key $KEY --format hdf"
-      if [ -n "${SONAR_ORGANIZATION:-}" ]; then
-        args="$args --organization $SONAR_ORGANIZATION"
+      wait_s="${SONAR_WAIT_SECONDS:-600}"
+      poll_s="${SONAR_POLL_SECONDS:-20}"
+      analysed() {   # the revision of the main branch's latest analysis
+        curl -sSf --proto '=https' --proto-redir '=https' --tlsv1.2 -u "${SONAR_TOKEN}:" \
+          "${SONAR_HOST_URL}/api/project_analyses/search?project=${KEY}&ps=1" \
+          | jq -r '.analyses[0].revision // empty'
+      }
+      rev="$(analysed)"
+      if [[ "${CI_PIPELINE_SOURCE:-}" == "push" ]]; then
+        waited=0
+        while [[ "$rev" != "$CI_COMMIT_SHA" && "$waited" -lt "$wait_s" ]]; do
+          sleep "$poll_s"
+          waited=$((waited + poll_s))
+          rev="$(analysed)"
+        done
+        if [[ "$rev" != "$CI_COMMIT_SHA" ]]; then
+          echo "WARNING: no analysis of ${CI_COMMIT_SHA} after ${wait_s}s; the evidence is labelled with the commit that was analysed, ${rev:-none}."
+        fi
       fi
-      # shellcheck disable=SC2086
-      hdf $args
+      if [[ -z "$rev" ]]; then
+        echo "ERROR: the server reports no analysis for ${KEY}, so there is nothing to fetch."
+        exit 1
+      fi
+      echo "Fetching the analysis of ${rev}."
+      args=(fetch sonarqube "$OUT" --url "$SONAR_HOST_URL" --project-key "$KEY" --format hdf)
+      [[ -n "${SONAR_ORGANIZATION:-}" ]] && args+=(--organization "$SONAR_ORGANIZATION")
+      hdf "${args[@]}"
+      after="$(analysed)"
+      if [[ "$after" != "$rev" ]]; then
+        echo "ERROR: the analysis of ${after} was published while this job fetched ${rev}; the findings could be either commit's. Re-run to fetch one cleanly."
+        exit 1
+      fi
+      echo "$rev" > .sonar-revision
       echo "HDF_FILE=$OUT" > .hdf-env
 
     # 3 — stamp scan provenance. LOCKED label vocabulary: keep these key names
@@ -128,7 +161,7 @@ spec:
       set -euo pipefail
       . ./.hdf-env
       KEY="$(cat .sonar-key)"
-      LABELS=(repo="$CI_PROJECT_PATH" commit="$CI_COMMIT_SHA" ref="$CI_COMMIT_REF_NAME"
+      LABELS=(repo="$CI_PROJECT_PATH" commit="$(cat .sonar-revision)" ref="$CI_COMMIT_REF_NAME"
         scanner=sonarqube run_id="$CI_PIPELINE_ID" sonar_project_key="$KEY")
       EXT_IDS=(gitlab="$CI_PROJECT_ID")
       ext_flags=()
