@@ -74,4 +74,19 @@ inspec.lock
 # Agent working notes. Kept out of the repository deliberately: they describe
 # how a coding assistant should navigate this profile, which is a property of
 # how someone works rather than of the profile itself.
-CLAUDE.md
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
+
+# Machine-local agent notes. CLAUDE.md itself is tracked.
+CLAUDE.local.md
+
+# macOS Finder metadata
+.DS_Store
+
+# Local agent state stays untracked; the shared SessionStart hook is tracked.
+.claude/*
+!.claude/settings.json
