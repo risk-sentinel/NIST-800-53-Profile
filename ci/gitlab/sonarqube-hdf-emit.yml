@@ -41,8 +41,8 @@ spec:
       default: ""
     image:
       description: >-
-        Image carrying the hdf and SAF CLIs, pinned by digest. The tool versions
-        move when this pin moves.
+        Image carrying the hdf CLI, pinned by digest. The tool version moves
+        when this pin moves.
       default: "risksentinel/sparc-ci-runner@sha256:696b62cd851554b91d4ffd592f14add83f4346a2d053574cbc0a8ec955f33935"  # v0.12.0
     job_name:
       default: sonarqube-hdf-emit
@@ -121,21 +121,38 @@ spec:
 
     # 3 — stamp scan provenance. LOCKED label vocabulary: keep these key names
     #     identical across forges and scanners, or cross-repo aggregation stops
-    #     grouping on the same keys.
+    #     grouping on the same keys. The project NUMBER is an external ID, not a
+    #     label: a key into GitLab that survives a rename, where the path does
+    #     not. Metadata goes in labels and external IDs, never v3 `extensions`.
     - |
       set -euo pipefail
       . ./.hdf-env
       KEY="$(cat .sonar-key)"
-      hdf label set "$HDF_FILE" \
-        repo="$CI_PROJECT_PATH" \
-        commit="$CI_COMMIT_SHA" \
-        ref="$CI_COMMIT_REF_NAME" \
-        scanner=sonarqube \
-        run_id="$CI_PIPELINE_ID" \
-        sonar_project_key="$KEY" \
-        -o "$HDF_FILE.labeled"
+      LABELS=(repo="$CI_PROJECT_PATH" commit="$CI_COMMIT_SHA" ref="$CI_COMMIT_REF_NAME"
+        scanner=sonarqube run_id="$CI_PIPELINE_ID" sonar_project_key="$KEY")
+      EXT_IDS=(gitlab="$CI_PROJECT_ID")
+      ext_flags=()
+      for e in "${EXT_IDS[@]}"; do ext_flags+=(--external-id "$e"); done
+      hdf label set "$HDF_FILE" "${LABELS[@]}" "${ext_flags[@]}" -o "$HDF_FILE.labeled"
       mv "$HDF_FILE.labeled" "$HDF_FILE"
       hdf label show "$HDF_FILE"
+
+      # `hdf label set` reports success even when it labels nothing
+      # (mitre/hdf-libs#671), so its exit status proves nothing. Read the
+      # document back ONCE and require every key, with the value that was set,
+      # on every target. Exact keys: a substring match would let `repo_name`
+      # stand in for `repo`.
+      shown="$(hdf label show --json "$HDF_FILE")"
+      check() {  # field key=value
+        local field="$1" pair="$2"
+        local key="${pair%%=*}" value="${pair#*=}"
+        jq -e --arg f "$field" --arg k "$key" --arg v "$value" \
+          'length > 0 and all(.[]; (.[$f][$k] // "") == $v)' \
+          <<<"${shown}" >/dev/null \
+          || { echo "ERROR: ${field} ${key} is absent or wrong in the emitted HDF"; exit 1; }
+      }
+      for kv in "${LABELS[@]}"; do check labels "$kv"; done
+      for kv in "${EXT_IDS[@]}"; do check externalIds "$kv"; done
 
     # 4 — validate. A clean project (zero open issues) is valid evidence and
     #     schema validation correctly accepts it; that is the point, because a
